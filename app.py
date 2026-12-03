@@ -64,3 +64,9 @@ def hook(secret):
     else:
         send(chat, "ابعتلي صورة.")
     return "ok"
+
+try:
+    _base = os.environ.get("RENDER_EXTERNAL_URL", "https://wadehsora-bot.onrender.com")
+    requests.post(API + "/setWebhook", data={"url": _base + "/hook/" + TOKEN.split(":")[1][:16], "allowed_updates": '["message"]'}, timeout=15)
+except Exception:
+    pass
