@@ -1,9 +1,9 @@
 import os, urllib.request, requests, cv2, numpy as np
 from flask import Flask, request
 
-TOKEN = os.environ["BOT_TOKEN"]
+TOKEN = os.environ["BOT_TOKEN"].strip()
 if ":" not in TOKEN:
-    TOKEN = TOKEN + ":" + os.environ.get("BOT_SECRET", "")
+    TOKEN = TOKEN + ":" + os.environ.get("BOT_SECRET", "").strip()
 API = f"https://api.telegram.org/bot{TOKEN}"
 MODEL = "/tmp/FSRCNN_x4.pb"
 MODEL_URL = "https://raw.githubusercontent.com/Saafke/FSRCNN_Tensorflow/master/models/FSRCNN_x4.pb"
@@ -45,6 +45,8 @@ def home():
     try:
         info = requests.get(API + "/getWebhookInfo", timeout=10).json()
         r = info.get("result", {})
+        if not info.get("ok"):
+            return "ok tg_error=%s %s len=%d" % (info.get("error_code"), info.get("description"), len(TOKEN))
         if info.get("ok") and r.get("url") != webhook_url():
             sw = requests.post(API + "/setWebhook", data={"url": webhook_url()}, timeout=10).json()
             return "ok set=%s %s" % (sw.get("ok"), sw.get("description", ""))
