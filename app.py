@@ -2,6 +2,8 @@ import os, urllib.request, requests, cv2, numpy as np
 from flask import Flask, request
 
 TOKEN = os.environ["BOT_TOKEN"]
+if ":" not in TOKEN:
+    TOKEN = TOKEN + ":" + os.environ.get("BOT_SECRET", "")
 API = f"https://api.telegram.org/bot{TOKEN}"
 MODEL = "/tmp/FSRCNN_x4.pb"
 MODEL_URL = "https://raw.githubusercontent.com/Saafke/FSRCNN_Tensorflow/master/models/FSRCNN_x4.pb"
