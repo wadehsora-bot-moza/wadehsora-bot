@@ -1,9 +1,22 @@
 import os, urllib.request, requests, cv2, numpy as np
 from flask import Flask, request
 
-TOKEN = os.environ["BOT_TOKEN"].strip()
-if ":" not in TOKEN:
-    TOKEN = TOKEN + ":" + os.environ.get("BOT_SECRET", "").strip()
+import re
+FIX = "none"
+_id = os.environ["BOT_TOKEN"].strip().split(":")[0]
+_sec = re.sub(r"[^A-Za-z0-9_-]", "", os.environ.get("BOT_SECRET", "") if ":" not in os.environ["BOT_TOKEN"] else os.environ["BOT_TOKEN"].split(":", 1)[1])
+TOKEN = _id + ":" + _sec
+def _ok(t):
+    try:
+        return requests.get("https://api.telegram.org/bot%s/getMe" % t, timeout=10).json().get("ok")
+    except Exception:
+        return False
+if not _ok(TOKEN):
+    for name, cand in (("drop_first", _sec[1:]), ("drop_last", _sec[:-1])):
+        if _ok(_id + ":" + cand):
+            TOKEN = _id + ":" + cand
+            FIX = name
+            break
 API = f"https://api.telegram.org/bot{TOKEN}"
 MODEL = "/tmp/FSRCNN_x4.pb"
 MODEL_URL = "https://raw.githubusercontent.com/Saafke/FSRCNN_Tensorflow/master/models/FSRCNN_x4.pb"
@@ -46,11 +59,11 @@ def home():
         info = requests.get(API + "/getWebhookInfo", timeout=10).json()
         r = info.get("result", {})
         if not info.get("ok"):
-            return "ok tg_error=%s %s len=%d" % (info.get("error_code"), info.get("description"), len(TOKEN))
+            return "ok tg_error=%s %s len=%d fix=%s" % (info.get("error_code"), info.get("description"), len(TOKEN), FIX)
         if info.get("ok") and r.get("url") != webhook_url():
             sw = requests.post(API + "/setWebhook", data={"url": webhook_url()}, timeout=10).json()
             return "ok set=%s %s" % (sw.get("ok"), sw.get("description", ""))
-        return "ok hook=%s pending=%s err=%s" % (bool(r.get("url")), r.get("pending_update_count"), r.get("last_error_message"))
+        return "ok fix=" + FIX + " hook=%s pending=%s err=%s" % (bool(r.get("url")), r.get("pending_update_count"), r.get("last_error_message"))
     except Exception as e:
         return "ok error=%s" % type(e).__name__
 
