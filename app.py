@@ -36,7 +36,7 @@ def send(chat, text):
 
 @app.get("/")
 def home():
-    return "ok"
+    return "ok len=%d colon=%s digits_first=%s" % (len(TOKEN), ":" in TOKEN, TOKEN[:1].isdigit())
 
 @app.post("/hook/<secret>")
 def hook(secret):
