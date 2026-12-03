@@ -36,9 +36,21 @@ app = Flask(__name__)
 def send(chat, text):
     requests.post(API + "/sendMessage", data={"chat_id": chat, "text": text})
 
+def webhook_url():
+    base = os.environ.get("RENDER_EXTERNAL_URL", "https://wadehsora-bot.onrender.com")
+    return base + "/hook/" + TOKEN.split(":")[1][:16]
+
 @app.get("/")
 def home():
-    return "ok len=%d colon=%s digits_first=%s" % (len(TOKEN), ":" in TOKEN, TOKEN[:1].isdigit())
+    try:
+        info = requests.get(API + "/getWebhookInfo", timeout=10).json()
+        r = info.get("result", {})
+        if info.get("ok") and r.get("url") != webhook_url():
+            sw = requests.post(API + "/setWebhook", data={"url": webhook_url()}, timeout=10).json()
+            return "ok set=%s %s" % (sw.get("ok"), sw.get("description", ""))
+        return "ok hook=%s pending=%s err=%s" % (bool(r.get("url")), r.get("pending_update_count"), r.get("last_error_message"))
+    except Exception as e:
+        return "ok error=%s" % type(e).__name__
 
 @app.post("/hook/<secret>")
 def hook(secret):
